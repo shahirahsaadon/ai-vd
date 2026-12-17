@@ -1,5 +1,5 @@
 import numpy as np, wave
-SR=44100; BPM=120; B=60/BPM; DUR=28.0
+SR=44100; BPM=120; B=60/BPM; DUR=44.0
 N=int(SR*DUR); L=np.zeros(N); R=np.zeros(N)
 rng=np.random.default_rng(7)
 def mid(n): return 440*2**((n-69)/12)
@@ -37,10 +37,10 @@ def lp(x,c):
 # progression Am F C G, 2 beats*... one chord per bar (4 beats), 14 bars
 chords=[(57,[69,72,76]),(53,[65,69,72]),(48,[67,72,76]),(55,[67,71,74])]
 bars=int(DUR/(4*B))+1
-def sect(bar):  # intensity
+def sect(bar):  # bars defined above  # intensity
     if bar<2: return 0
     if bar<4: return 1
-    if bar<12: return 2
+    if bar<bars-4: return 2
     return 1
 for bar in range(bars):
     t0=bar*4*B; root,ch=chords[bar%4]; sec=sect(bar)
@@ -75,7 +75,7 @@ for bar in range(bars):
             x=(np.sin(2*np.pi*f*t)+0.4*np.sin(4*np.pi*f*t)+0.2*np.sin(6*np.pi*f*t))
             add(x*np.exp(-t*11)*np.minimum(1,t/0.003),t0+k*step,0.3+0.4*((k%4)/3),0.16 if sec>=2 else 0.12)
     # riser into big section / end
-    if bar in (3,11):
+    if bar in (3,bars-5):
         n=int(B*4*SR); t=np.arange(n)/SR
         x=rng.standard_normal(n); x=lp(x,6000)*(t/t[-1])**2
         add(x,t0,0.5,0.12)

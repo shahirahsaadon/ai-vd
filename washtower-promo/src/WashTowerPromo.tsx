@@ -21,10 +21,18 @@ const CREAM = '#F6F1E9';
 const FONT = "'Inter', 'Inter Display', system-ui, sans-serif";
 
 const TRANS = 12; // frames of overlap between scenes
+const FPS = 30;
+// Scene start times (s) taken from the pauses between sentences in the voiceover.
+// Edit these to re-time the cut; everything else follows.
+const VO_SECONDS = 43.23;
+const BOUNDS = [0, 5.2, 11.25, 19.8, 27.55, 38.3];
+const END_FRAMES = Math.ceil((VO_SECONDS + 0.5) * FPS) - Math.round(BOUNDS[5] * FPS);
+const sceneFrames = (i: number) => Math.round((BOUNDS[i + 1] - BOUNDS[i]) * FPS) + TRANS;
 
 type Scene = {
   clip: string;
   frames: number; // scene length incl. its share of transitions
+  rate: number; // clip playback speed (slow-mo to fill the VO beat)
   kicker: string;
   title: string[]; // lines
   chips: string[];
@@ -36,7 +44,8 @@ type Scene = {
 const SCENES: Scene[] = [
   {
     clip: 'hero.mp4',
-    frames: 165,
+    frames: sceneFrames(0),
+    rate: 0.92,
     kicker: 'LG Subscribe · Objet WashTower™',
     title: ['One tower.', 'Wash + dry.'],
     chips: ['25kg Washer', '20kg Dryer', 'All-in-one control'],
@@ -46,7 +55,8 @@ const SCENES: Scene[] = [
   },
   {
     clip: 'no1.mp4',
-    frames: 135,
+    frames: sceneFrames(1),
+    rate: 0.84,
     kicker: 'Trusted choice',
     title: ['No.1 home laundry', 'brand in ASEAN'],
     chips: ['Korean Technology', 'ThinQ™ app ready'],
@@ -55,7 +65,8 @@ const SCENES: Scene[] = [
   },
   {
     clip: 'washer.mp4',
-    frames: 150,
+    frames: sceneFrames(2),
+    rate: 0.61,
     kicker: '25kg Washer',
     title: ['TurboWash™ 360', 'Deep clean in minutes'],
     chips: ['AI Direct Drive', 'Allergy Care · 99.9% dust mites*'],
@@ -64,7 +75,8 @@ const SCENES: Scene[] = [
   },
   {
     clip: 'dryer.mp4',
-    frames: 150,
+    frames: sceneFrames(3),
+    rate: 0.78,
     kicker: '20kg Dryer',
     title: ['Dual Inverter', 'Heat Pump™ dry'],
     chips: ['Energy-saving', 'Auto-cleaning condenser'],
@@ -73,7 +85,8 @@ const SCENES: Scene[] = [
   },
   {
     clip: 'drawer.mp4',
-    frames: 165,
+    frames: sceneFrames(4),
+    rate: 0.56,
     kicker: 'Smart Pairing™',
     title: ['Wash. Press Start.', 'Dries at the ideal cycle.'],
     chips: ['Washed clothes dry optimally', 'Control from anywhere · ThinQ™'],
@@ -82,7 +95,6 @@ const SCENES: Scene[] = [
   },
 ];
 
-const END_FRAMES = 135;
 
 export const TOTAL_FRAMES =
   SCENES.reduce((a, s) => a + s.frames, 0) + END_FRAMES - TRANS * SCENES.length;
@@ -131,9 +143,8 @@ const Chip: React.FC<{text: string; delay: number}> = ({text, delay}) => {
         color: '#fff',
         padding: '16px 30px',
         borderRadius: 999,
-        background: 'rgba(255,255,255,0.16)',
+        background: 'rgba(20,20,24,0.55)',
         border: '2px solid rgba(255,255,255,0.35)',
-        backdropFilter: 'blur(14px)',
         transform: `translateY(${interpolate(p, [0, 1], [40, 0])}px) scale(${interpolate(p, [0, 1], [0.85, 1])})`,
         opacity: p,
         whiteSpace: 'nowrap',
@@ -154,7 +165,7 @@ const SceneView: React.FC<{s: Scene; index: number}> = ({s, index}) => {
   return (
     <AbsoluteFill style={{background: INK, fontFamily: FONT}}>
       <AbsoluteFill style={{transform: `scale(${scale})`}}>
-        <OffthreadVideo src={staticFile(`clips/${s.clip}`)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+        <OffthreadVideo src={staticFile(`clips/${s.clip}`)} muted playbackRate={s.rate} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
       </AbsoluteFill>
       {/* legibility gradient */}
       <AbsoluteFill
@@ -252,10 +263,11 @@ export const WashTowerPromo: React.FC = () => {
   const timing = linearTiming({durationInFrames: TRANS});
   const presentations = [fade(), slide({direction: 'from-right'}), fade(), slide({direction: 'from-bottom'}), fade()];
   const frame = useCurrentFrame();
-  const vol = interpolate(frame, [0, 20, TOTAL_FRAMES - 45, TOTAL_FRAMES], [0, 1, 1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const vol = interpolate(frame, [0, 20, TOTAL_FRAMES - 45, TOTAL_FRAMES], [0, 0.32, 0.32, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   return (
     <AbsoluteFill style={{background: INK}}>
       <Audio src={staticFile('audio/music.mp3')} volume={vol} />
+      <Audio src={staticFile('audio/vo.mp3')} volume={1} />
       <TransitionSeries>
         {SCENES.map((s, i) => (
           <React.Fragment key={s.clip}>
