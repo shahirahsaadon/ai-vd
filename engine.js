@@ -61,6 +61,11 @@
         [70, 300000, 20000, 10000, 2, 4500], [60, 150000, 15000, 7500, 1, 3000], [50, 75000, 10000, 5000, 1, 1500]],
       roadshowRent: 3000, roadshowMonths: 3
     },
+    promo: {   // Kriteria naik pangkat (maklumat) — PV Fixed Commission Scheme V202610
+      LM:  { to: 'LSM',  personal: 1, groupUnits: 40,   active: 10, activeRank: 'LM',  streak: 3 },
+      LSM: { to: 'LGM',  groupUnits: 200,  active: 3,  activeRank: 'LSM', streak: 3 },
+      LGM: { to: 'LSGM', groupUnits: 1000, active: 4,  activeRank: 'LGM', streak: 3 }
+    },
     periodic: {
       to: '2026-12',
       LM:  { unit: 'personal', top: [[1, 'M'], [2, 'M'], [3, 'M']], min: { M: 10, Q: 40, Y: 150 }, pay: { M: [1000, 700, 500], Q: [2000, 1500, 1000], Y: [5000, 4000, 3000] } },
@@ -120,7 +125,13 @@
 
   /* ---------- Konteks pengiraan ---------- */
   function prepare(state) {
-    const org = buildOrg(state.agents);
+    const rankAt = (a, m) => { let r = a.rank; (a.rankHistory || []).slice().sort((x, y) => (x.from < y.from ? -1 : 1)).forEach((h) => { if (h.from <= m) r = h.rank; }); return r; };
+    const orgCache = {};
+    function orgAt(m) {            // struktur organisasi mengikut pangkat pada bulan m
+      if (!orgCache[m]) orgCache[m] = buildOrg(state.agents.map((a) => Object.assign({}, a, { rank: rankAt(a, m) })));
+      return orgCache[m];
+    }
+    const org = orgAt('2099-12');
     const sales = state.sales;
     const byMonth = {};
     sales.forEach((s) => { const m = mkey(s.date); (byMonth[m] = byMonth[m] || []).push(s); });
@@ -142,31 +153,32 @@
     function group(m, id) {        // statistik kumpulan (termasuk sendiri)
       const k = m + '|' + id; if (gCache[k]) return gCache[k];
       const st = stats(m); let pv = 0, units = 0, activeLM = 0;
-      org.members[id].forEach((x) => {
+      const og = orgAt(m);
+      og.members[id].forEach((x) => {
         pv += st[x].pv; units += st[x].units;
-        if (org.byId[x].rank === 'LM' && st[x].n > 0) activeLM++;
+        if (og.byId[x].rank === 'LM' && st[x].n > 0) activeLM++;
       });
       return (gCache[k] = { pv, units, activeLM });
     }
     function activeWithin12(m, id) {   // ada jualan bersih dalam 12 bulan (termasuk bulan semasa)
-      const a = org.byId[id], n = mnum(m);
+      const og = orgAt(m), a = og.byId[id], n = mnum(m);
       for (let i = 0; i < 12; i++) {
         const mm = mfrom(n - i), st = stats(mm);
         if (a.rank === 'LM') { if (st[id].n > 0) return true; }
-        else if (org.members[id].some((x) => st[x].n > 0)) return true;
+        else if (og.members[id].some((x) => st[x].n > 0)) return true;
       }
       return false;
     }
-    return { state, org, byMonth, stats, group, activeWithin12, months: Object.keys(byMonth).sort() };
+    return { state, org, orgAt, rankAt, byMonth, stats, group, activeWithin12, months: Object.keys(byMonth).sort() };
   }
 
   /* ---------- Komisyen tetap ---------- */
   function lmBonusRate(pv) { return tierOf(R.lmBonus, pv)[1]; }
 
   function paFor(ctx, m, id) {
-    const a = ctx.org.byId[id], st = ctx.stats(m);
+    const a = ctx.orgAt(m).byId[id], st = ctx.stats(m);
     const basis = a.rank === 'LM' ? st[id].pv : ctx.group(m, id).pv;
-    const t = tierOf(R.pa[a.rank], basis);
+    const t = (a.rank === 'LSGM' && !(basis > 0)) ? null : tierOf(R.pa[a.rank], basis);   // LSGM wajib aktif berjualan: tiada PV kumpulan = tiada elaun
     if (!t) return { amount: 0, basis, pct: 1 };
     let pct = 1;
     if (a.rank !== 'LM') { const act = ctx.group(m, id).activeLM; if (act < R.paActiveLM[a.rank]) pct = 0.8; }
@@ -175,14 +187,30 @@
 
   // Asas komisyen bagi satu jualan kepada satu pemilik kumpulan
   function basicRateFor(ctx, ownerId, sale) {
-    const o = ctx.org.byId[ownerId];
+    const o = ctx.orgAt(mkey(sale.date)).byId[ownerId];
     if (ownerId === sale.agent && o.rank !== 'LM' && ctx.state.config.personalAtLM) return R.basicRate.LM;
     return R.basicRate[o.rank];
   }
+  // Bulan (nombor) ansuran ke-j yang matang pada bulan d benar-benar dibayar; null = tidak dibayar.
+  //  - Bayaran awal sukarela pelanggan (advanceMonths): j pertama dijamin, dibayar mengikut jadual.
+  //  - Tunggakan ≤3 bulan (arrearsFrom..arrearsTo) kemudian dijelaskan: ansuran ditunda dan dibayar serentak pada arrearsTo.
+  //  - Default (defaultFrom, tunggakan ≥4 bulan): baki 30% tidak dibayar lagi.
+  function payMonth(s, j, d) {
+    if (j <= (s.advanceMonths || 0)) return d;
+    if (s.defaultFrom && mnum(s.defaultFrom) <= d) return null;
+    if (s.arrearsFrom && d >= mnum(s.arrearsFrom)) {
+      if (!s.arrearsTo) return null;
+      const len = mnum(s.arrearsTo) - mnum(s.arrearsFrom);
+      if (len > 3) return null;
+      return d < mnum(s.arrearsTo) ? mnum(s.arrearsTo) : d;
+    }
+    return d;
+  }
+
   function fixedCommission(ctx, m, id) {
-    const a = ctx.org.byId[id], st = ctx.stats(m), cfg = ctx.state.config;
+    const org = ctx.orgAt(m), a = org.byId[id], st = ctx.stats(m), cfg = ctx.state.config;
     const lines = [];
-    const sales = (ctx.byMonth[m] || []).filter((s) => isNet(s) && ctx.org.owners[s.agent] && ctx.org.owners[s.agent].includes(id));
+    const sales = (ctx.byMonth[m] || []).filter((s) => isNet(s) && org.owners[s.agent] && org.owners[s.agent].includes(id));
     // --- Komisyen asas (bulan ini)
     let basicSub = 0, basicOut = 0, ownPVsub = 0, ownPVout = 0;
     sales.forEach((s) => {
@@ -205,24 +233,32 @@
     const pa = paFor(ctx, m, id);
     if (pa.amount > 0) lines.push({ k: 'pa', label: 'Performance Allowance (' + (a.rank === 'LM' ? 'PV peribadi' : 'PV kumpulan') + ' ' + fmt(pa.basis) + ')',
       amount: pa.amount, detail: pa.pct < 1 ? 'RM' + fmt(pa.gross) + ' × 80% (LM aktif kurang daripada ' + R.paActiveLM[a.rank] + ')' : 'Tier ≥ ' + fmt(pa.tier) + ' PV' });
-    // --- Ansuran tertangguh 30% (23 bulan)
+    // --- Ansuran tertangguh 30% (23 bulan) — T&C slaid "Remaining 30% Basic Commission"
     const n = mnum(m);
-    let inst = 0, instCount = 0, withheld = 0;
+    let inst = 0, instCount = 0, withheld = 0, catchup = 0, secured = 0;
     if (!(a.termFrom && mnum(a.termFrom) <= n)) {
       const activeNow = ctx.activeWithin12(m, id);
-      for (let k = 1; k <= R.deferMonths; k++) {
-        const sm = mfrom(n - k);
+      for (let k = 1; k <= R.deferMonths + 3; k++) {
+        const sm = mfrom(n - k), og = ctx.orgAt(sm);
         (ctx.byMonth[sm] || []).forEach((s) => {
           if (!isNet(s) || s.type === 'out') return;
-          if (!ctx.org.owners[s.agent] || !ctx.org.owners[s.agent].includes(id)) return;
-          const part = salePV(s) * basicRateFor(ctx, id, s) * R.deferPct / R.deferMonths;
-          if (!activeNow || (s.defaultFrom && mnum(s.defaultFrom) <= n)) { withheld += part; return; }
-          inst += part; instCount++;
+          if (!og.owners[s.agent] || !og.owners[s.agent].includes(id)) return;
+          const unit = salePV(s) * basicRateFor(ctx, id, s) * R.deferPct / R.deferMonths;
+          for (let j = 1; j <= R.deferMonths; j++) {
+            const d = mnum(sm) + j;
+            if (d > n || d < n - 3) continue;            // hanya ansuran matang dalam 4 bulan terakhir (untuk catch-up)
+            const p = payMonth(s, j, d);
+            if (p === n) {
+              if (!activeNow) withheld += unit;
+              else { inst += unit; instCount++; if (d < n) catchup++; if (j <= (s.advanceMonths || 0)) secured++; }
+            } else if (d === n && p === null) withheld += unit;
+          }
         });
       }
     }
-    if (inst > 0) lines.push({ k: 'defer', label: 'Ansuran Komisyen Asas tertangguh (30% ÷ 23 bulan)', amount: inst, detail: instCount + ' ansuran jualan bulan terdahulu' });
-    if (withheld > 0) lines.push({ k: 'withheld', label: 'Ansuran ditahan (ejen tidak aktif / pelanggan default)', amount: 0, info: true, detail: 'RM' + fmt2(withheld) + ' tidak dibayar bulan ini' });
+    if (inst > 0) lines.push({ k: 'defer', label: 'Ansuran Komisyen Asas tertangguh (30% ÷ 23 bulan)', amount: inst,
+      detail: instCount + ' ansuran jualan bulan terdahulu' + (catchup ? ' · ' + catchup + ' ansuran tunggakan dibayar serentak (pelanggan menjelaskan)' : '') + (secured ? ' · ' + secured + ' dijamin bayaran awal sukarela' : '') });
+    if (withheld > 0) lines.push({ k: 'withheld', label: 'Ansuran ditahan (ejen tidak aktif / pelanggan default / tunggakan)', amount: 0, info: true, detail: 'RM' + fmt2(withheld) + ' tidak dibayar bulan ini' });
     return lines;
   }
 
@@ -263,7 +299,7 @@
   function migrationFor(ctx, id) {   // keputusan bulanan program migrasi
     const e = (ctx.state.migration || []).find((x) => x.agent === id);
     if (!e) return null;
-    const a = ctx.org.byId[id], table = R.migration[a.rank === 'LGM' ? 'LGM' : 'LSM'];
+    const a = ctx.orgAt(e.from).byId[id], table = R.migration[a.rank === 'LGM' ? 'LGM' : 'LSM'];
     const months = [], launches = Object.assign({}, e.roadshows || {});
     for (let i = 0; i < R.migration.evalMonths; i++) months.push(madd(e.from, i));
     const rows = months.map((m, i) => {
@@ -290,7 +326,7 @@
     if (period === 'M') ms.push(key);
     else if (period === 'Q') { const y = key.slice(0, 4), q = +key.slice(6); for (let i = 0; i < 3; i++) ms.push(y + '-' + String(q * 3 - 2 + i).padStart(2, '0')); }
     else { for (let i = 1; i <= 12; i++) ms.push(key + '-' + String(i).padStart(2, '0')); }
-    const list = ctx.state.agents.filter((a) => a.rank === rank && !(a.termFrom && mnum(a.termFrom) <= mnum(ms[ms.length - 1]))).map((a) => {
+    const list = ctx.orgAt(ms[ms.length - 1]).agents.filter((a) => a.rank === rank && !(a.termFrom && mnum(a.termFrom) <= mnum(ms[ms.length - 1]))).map((a) => {
       let units = 0, pv = 0;
       ms.forEach((m) => {
         if (conf.unit === 'personal') { const x = ctx.stats(m)[a.id]; units += x.units; pv += x.pv; }
@@ -303,7 +339,7 @@
   }
 
   function variableIncentives(ctx, m, id) {
-    const a = ctx.org.byId[id], st = ctx.stats(m), lines = [], cfg = ctx.state.config, n = mnum(m);
+    const org = ctx.orgAt(m), a = org.byId[id], st = ctx.stats(m), lines = [], cfg = ctx.state.config, n = mnum(m);
     const g = ctx.group(m, id);
     const add = (code, label, amount, detail, extra) => lines.push(Object.assign({ k: code, label, amount, detail }, extra || {}));
     const isCamp = inRange(m, R.campaign.from, R.campaign.to);
@@ -320,8 +356,8 @@
       }
       /* 2. Sponsorship bonus */
       if (isCamp && st[id].pv >= R.sponsorship.minPV) {
-        ctx.org.children[id].forEach((cid) => {
-          const c = ctx.org.byId[cid];
+        org.children[id].forEach((cid) => {
+          const c = org.byId[cid];
           if (c.rank !== 'LM' || st[cid].pv < R.sponsorship.minPV) return;
           if (cfg.sponsorshipOnce) {      // sekali sahaja bagi setiap penerima
             for (let k = mnum(R.sponsorship.from); k < n; k++) { const mm = mfrom(k), s2 = ctx.stats(mm); if (s2[id].pv >= R.sponsorship.minPV && s2[cid].pv >= R.sponsorship.minPV) return; }
@@ -368,7 +404,7 @@
       }
       /* 9. Mentorship */
       if (isCamp && g.pv >= R.lsmMentor.minPV) {
-        ctx.state.agents.filter((y) => y.rank === 'LSM' && ctx.org.breakawayParent(y.id) === id).forEach((y) => {
+        org.agents.filter((y) => y.rank === 'LSM' && org.breakawayParent(y.id) === id).forEach((y) => {
           const gy = ctx.group(m, y.id);
           if (gy.pv < R.lsmMentor.minPV) return;
           const t = tierOf(R.lsmMentor.tiers, Math.min(g.pv, gy.pv));
@@ -377,7 +413,7 @@
       }
       /* 10. Growth */
       if (isCamp && g.pv >= R.lsmGrowth.minGroupPV) {
-        const cnt = newLMs(ctx, R.campaign.from, R.campaign.to).filter((x) => ctx.org.members[id].includes(x.id) && activationMonth(ctx, x, R.lsmGrowth.minLMPV, false, R.campaign.to) === m);
+        const cnt = newLMs(ctx, R.campaign.from, R.campaign.to).filter((x) => org.members[id].includes(x.id) && activationMonth(ctx, x, R.lsmGrowth.minLMPV, false, R.campaign.to) === m);
         const t = tierOf(R.lsmGrowth.tiers, cnt.length);
         if (t) add('lsmG', 'LSM Growth Incentive (' + cnt.length + ' LM baharu aktif)', t[1], 'PV kumpulan ' + fmt(g.pv));
       }
@@ -385,13 +421,13 @@
 
     if (a.rank === 'LGM') {
       if (isCamp) {
-        const cnt = newLMs(ctx, R.campaign.from, R.campaign.to).filter((x) => ctx.org.members[id].includes(x.id) && activationMonth(ctx, x, R.lgmFund1.minLMPV, false, R.campaign.to) === m);
+        const cnt = newLMs(ctx, R.campaign.from, R.campaign.to).filter((x) => org.members[id].includes(x.id) && activationMonth(ctx, x, R.lgmFund1.minLMPV, false, R.campaign.to) === m);
         const t = tierOf(R.lgmFund1.tiers, cnt.length);
         if (t) add('lgmF1', 'LGM Leadership Fund Bahagian 1 (' + cnt.length + ' LM baharu × RM' + t[1] + ')', Math.min(cnt.length * t[1], R.lgmFund1.cap), 'LM baharu aktif ≥ ' + fmt(R.lgmFund1.minLMPV) + ' PV');
         const t2 = tierOf(R.lgmFund2.tiers, g.pv);
         if (t2) add('lgmF2', 'LGM Leadership Fund Bahagian 2', t2[1], 'PV kumpulan ' + fmt(g.pv));
         if (g.pv >= R.lgmMentor.minPV) {
-          ctx.state.agents.filter((y) => y.rank === 'LGM' && ctx.org.breakawayParent(y.id) === id).forEach((y) => {
+          org.agents.filter((y) => y.rank === 'LGM' && org.breakawayParent(y.id) === id).forEach((y) => {
             const gy = ctx.group(m, y.id); if (gy.pv < R.lgmMentor.minPV) return;
             const t3 = tierOf(R.lgmMentor.tiers, Math.min(g.pv, gy.pv));
             if (t3) add('lgmM', 'LGM Mentorship — ' + y.name, t3[1], 'PV terendah antara dua kumpulan: ' + fmt(Math.min(g.pv, gy.pv)));
@@ -420,7 +456,7 @@
       (ctx.state.migration || []).filter((e) => e.mentor === id).forEach((e) => {
         const mg2 = migrationFor(ctx, e.agent); if (!mg2) return;
         const row = mg2.rows.find((r) => r.m === m);
-        if (row && row.tier >= 0) add('migM', 'Migration — Insentif Mentorship (' + ctx.org.byId[e.agent].name + ')', mg2.table[row.tier][5], 'Tier peserta bulan ini');
+        if (row && row.tier >= 0) add('migM', 'Migration — Insentif Mentorship (' + org.byId[e.agent].name + ')', mg2.table[row.tier][5], 'Tier peserta bulan ini');
       });
     }
 
@@ -436,6 +472,33 @@
       });
     }
     return lines;
+  }
+
+
+  /* ---------- Kelayakan naik pangkat (maklumat; kelulusan akhir melalui temu duga) ---------- */
+  function promoMonth(ctx, m, id) {
+    const org = ctx.orgAt(m), a = org.byId[id], P = R.promo[a.rank];
+    if (!P) return null;
+    const st = ctx.stats(m), desc = [];
+    (function w(x) { org.children[x].forEach((c) => { desc.push(c); w(c); }); })(id);
+    const dUnits = desc.reduce((t, x) => t + st[x].units, 0);
+    const rows = [];
+    if (P.personal) rows.push({ label: 'Jualan peribadi bulanan', value: st[id].n, need: P.personal });
+    if (a.rank === 'LM') rows.push({ label: 'Jualan bersih kumpulan (penaja terus & downline)', value: dUnits, need: P.groupUnits });
+    else rows.push({ label: 'Jualan bersih kumpulan', value: dUnits + st[id].units, need: P.groupUnits });
+    let act;
+    if (a.rank === 'LM') act = org.children[id].filter((c) => org.byId[c].rank === 'LM' && st[c].n > 0).length;
+    else act = desc.filter((x) => org.byId[x].rank === P.activeRank && org.breakawayParent(x) === id && ctx.group(m, x).units > 0).length;
+    rows.push({ label: P.activeRank + ' aktif (penaja terus' + (a.rank === 'LM' ? '' : ' / breakaway level-1') + ')', value: act, need: P.active });
+    rows.forEach((r) => { r.ok = r.value >= r.need; });
+    return { to: P.to, rows, ok: rows.every((r) => r.ok) };
+  }
+  function promotionCheck(ctx, id, m) {
+    const cur = promoMonth(ctx, m, id);
+    if (!cur) return null;
+    let streak = 0;
+    for (let i = 0; i < 3; i++) { const r = promoMonth(ctx, madd(m, -i), id); if (r && r.ok) streak++; else break; }
+    return Object.assign(cur, { streak, need: 3, eligible: streak >= 3 });
   }
 
   /* ---------- Penyata bulanan ---------- */
@@ -456,7 +519,7 @@
   const API = {
     R, RANKS, rIdx, mkey, mnum, mfrom, madd, inRange, quarterOf, tierOf, round2,
     isNet, salePV, saleBoost, saleUnits, planPV, buildOrg, prepare, fixedCommission, variableIncentives, statement, payroll,
-    lmQuarterly, periodRanking, migrationFor, roadshowActive, newLMs, activationMonth, paFor, lmBonusRate, fmt, fmt2
+    lmQuarterly, periodRanking, promotionCheck, migrationFor, roadshowActive, newLMs, activationMonth, paFor, lmBonusRate, fmt, fmt2
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Engine = API;
 })(typeof window !== 'undefined' ? window : globalThis);

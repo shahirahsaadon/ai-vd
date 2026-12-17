@@ -126,4 +126,39 @@ t('Year-End & PSF tier LM', () => {
   assert.strictEqual(v.find((l) => l.k === 'ye').amount, 550);
   assert.strictEqual(v.find((l) => l.k === 'psf').amount, 500);
 });
+
+console.log('Bayaran awal, tunggakan, naik pangkat');
+const instAmt = (ctx, m, id) => { const l = E.statement(ctx, m, id).fixed.find((x) => x.k === 'defer'); return l ? l.amount : 0; };
+t('Bayaran awal sukarela 2 bulan: ansuran 1–2 dijamin walau default', () => {
+  const u = 10000 * 0.15 * 0.3 / 23;
+  const s1 = sale('a', '2026-01-10', 10000, { defaultFrom: '2026-03', advanceMonths: 2 });
+  const ctx = mk([A('a', 'LM')], ['2026-02', '2026-03', '2026-04'].map((m) => sale('a', m + '-05', 0.00001)).concat([s1]));
+  assert.ok(Math.abs(instAmt(ctx, '2026-03', 'a') - u) < 1e-4);                 // ansuran ke-2 dijamin
+  const ctx2 = mk([A('a', 'LM')], ['2026-02', '2026-03', '2026-04'].map((m) => sale('a', m + '-05', 0.00001)).concat([s1]));
+  assert.ok(Math.abs(instAmt(ctx2, '2026-04', 'a') - 0) < 1e-4);                // ke-3 tidak dibayar (default)
+});
+t('Tunggakan 2 bulan lalu dijelaskan: 3 ansuran dibayar serentak pada bulan penyelesaian', () => {
+  const u = 10000 * 0.15 * 0.3 / 23;
+  const s1 = sale('a', '2026-01-10', 10000, { arrearsFrom: '2026-03', arrearsTo: '2026-05' });
+  const ctx = mk([A('a', 'LM')], ['2026-02', '2026-03', '2026-04', '2026-05'].map((m) => sale('a', m + '-05', 0.00001)).concat([s1]));
+  assert.ok(instAmt(ctx, '2026-04', 'a') < 1e-4);
+  assert.ok(Math.abs(instAmt(ctx, '2026-05', 'a') - 3 * u) < 1e-4);
+});
+t('Sejarah pangkat: LM → LSM mulai Julai guna kadar 5% atas PV kumpulan', () => {
+  const ag = [A('a', 'LM', null, '2025-01-01', { rankHistory: [{ from: '2026-07', rank: 'LSM' }] }), A('d', 'LM', 'a')];
+  const ctx = mk(ag, [sale('a', '2026-06-05', 1000), sale('a', '2026-07-05', 1000), sale('d', '2026-07-06', 1000)]);
+  const g = (m, k) => (E.statement(ctx, m, 'a').fixed.find((x) => x.k === k) || {}).amount;
+  assert.strictEqual(g('2026-06', 'basic1'), 1000 * 0.15 * 0.7);
+  assert.strictEqual(g('2026-07', 'basic1'), 2000 * 0.05 * 0.7);
+});
+t('Kelayakan LM→LSM: 10 LM aktif, 40 jualan kumpulan, 3 bulan berturut', () => {
+  const ag = [A('a', 'LM')], sales = [];
+  for (let k = 0; k < 10; k++) ag.push(A('d' + k, 'LM', 'a'));
+  ['2026-09', '2026-10', '2026-11'].forEach((m) => { sales.push(sale('a', m + '-03', 100)); for (let k = 0; k < 10; k++) for (let j = 0; j < 4; j++) sales.push(sale('d' + k, m + '-04', 100)); });
+  const ctx = mk(ag, sales);
+  const r = E.promotionCheck(ctx, 'a', '2026-11');
+  assert.ok(r.eligible && r.streak === 3 && r.to === 'LSM');
+  assert.ok(!E.promotionCheck(ctx, 'a', '2026-10').eligible);
+});
+
 console.log('\n' + pass + ' ujian lulus' + (process.exitCode ? ' — ADA YANG GAGAL' : ''));
