@@ -15,7 +15,7 @@ import {
 import { SHIRO_DUR, SHIRO_WORDS } from "./shiroVo";
 
 const FPS = 30;
-export const SHIRO_FRAMES = Math.round((SHIRO_DUR + 2.0) * FPS);
+export const SHIRO_FRAMES = Math.round((SHIRO_DUR + 0.8) * FPS);
 const WA = "#25D366";
 
 // [first word idx, last word idx (exclusive)] for each section
@@ -31,7 +31,7 @@ const SECS = [
 
 const secStart = (i: number) => SHIRO_WORDS[SECS[i][0]].s - (i === 0 ? 0 : 0.05);
 const secEnd = (i: number) =>
-  i === SECS.length - 1 ? SHIRO_DUR + 2.0 : secStart(i + 1);
+  i === SECS.length - 1 ? SHIRO_DUR + 0.8 : secStart(i + 1);
 
 const Tag: React.FC<{ children: React.ReactNode; bg: string }> = ({
   children,
