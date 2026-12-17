@@ -15,10 +15,10 @@ import { FPS, SCENE_FRAMES, TOTAL_FRAMES as TOTAL, VO, Word } from "./vo";
 
 export const TOTAL_FRAMES = TOTAL;
 
-const RED = "#A50034";
-const PINK = "#ff5d8f";
-const YELLOW = "#FFE14D";
-const FONT =
+export const RED = "#A50034";
+export const PINK = "#ff5d8f";
+export const YELLOW = "#FFE14D";
+export const FONT =
   "'Helvetica Neue', Helvetica, Arial, 'Segoe UI', system-ui, sans-serif";
 
 const sec = (s: number) => Math.round(s * FPS);
@@ -36,7 +36,7 @@ const usePop = (delay = 0) => {
 };
 
 /** Pops in at `at` seconds into the scene (matches the VO). */
-const Pop: React.FC<{ at: number; children: React.ReactNode }> = ({
+export const Pop: React.FC<{ at: number; children: React.ReactNode }> = ({
   at,
   children,
 }) => {
@@ -57,7 +57,7 @@ const Pop: React.FC<{ at: number; children: React.ReactNode }> = ({
 type Cut = { src: string; from: number; len?: number };
 
 /** Fast TikTok-style cuts with a punch-in on every cut. */
-const Cuts: React.FC<{ cuts: Cut[]; dim?: number }> = ({ cuts, dim = 0.25 }) => {
+export const Cuts: React.FC<{ cuts: Cut[]; dim?: number }> = ({ cuts, dim = 0.25 }) => {
   const { durationInFrames } = useVideoConfig();
   let t = 0;
   return (
@@ -124,7 +124,7 @@ const chunkWords = (words: Word[]): Chunk[] => {
   return out;
 };
 
-const Captions: React.FC<{ words: Word[] }> = ({ words }) => {
+export const Captions: React.FC<{ words: Word[] }> = ({ words }) => {
   const frame = useCurrentFrame();
   const t = frame / FPS;
   const chunks = React.useMemo(() => chunkWords(words), [words]);
@@ -189,7 +189,7 @@ const Captions: React.FC<{ words: Word[] }> = ({ words }) => {
 
 // ---------------- overlay pieces ----------------
 
-const TopZone: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+export const TopZone: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <AbsoluteFill
     style={{ padding: "210px 70px 0", fontFamily: FONT, color: "#fff" }}
   >
@@ -197,7 +197,7 @@ const TopZone: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </AbsoluteFill>
 );
 
-const LGBadge: React.FC = () => (
+export const LGBadge: React.FC = () => (
   <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
     <div
       style={{
@@ -220,7 +220,7 @@ const LGBadge: React.FC = () => (
   </div>
 );
 
-const Pill: React.FC<{ children: React.ReactNode; at: number }> = ({
+export const Pill: React.FC<{ children: React.ReactNode; at: number }> = ({
   children,
   at,
 }) => (
@@ -245,7 +245,7 @@ const Pill: React.FC<{ children: React.ReactNode; at: number }> = ({
   </Pop>
 );
 
-const Sticker: React.FC<{
+export const Sticker: React.FC<{
   children: React.ReactNode;
   bg?: string;
   color?: string;
@@ -322,9 +322,9 @@ const Scene2: React.FC = () => (
           alignItems: "flex-start",
         }}
       >
-        <Pill at={wt(1, 5)}>Dual Inverter</Pill>
-        <Pill at={wt(1, 9)}>Ionizer</Pill>
-        <Pill at={wt(1, 15)}>Kawal guna app ThinQ™</Pill>
+        <Pill at={wt(1, 6)}>Dual Inverter</Pill>
+        <Pill at={wt(1, 10)}>Ionizer</Pill>
+        <Pill at={wt(1, 16)}>Kawal guna app ThinQ™</Pill>
       </div>
     </TopZone>
     <Captions words={VO[1].words} />
@@ -341,7 +341,7 @@ const Scene3: React.FC = () => (
       ]}
     />
     <TopZone>
-      <Pop at={wt(2, 3)}>
+      <Pop at={wt(2, 12)}>
         <div
           style={{
             fontSize: 190,
@@ -350,20 +350,20 @@ const Scene3: React.FC = () => (
             textShadow: "0 8px 30px rgba(0,0,0,0.55)",
           }}
         >
-          SENANG
+          JIMAT
           <br />
-          <span style={{ color: PINK }}>JE!</span>
+          <span style={{ color: PINK }}>TENAGA</span>
         </div>
       </Pop>
       <div style={{ height: 36 }} />
       <div style={{ display: "flex", gap: 20 }}>
         <Pop at={wt(2, 6)}>
           <Sticker bg="#fff" color="#161616" size={52}>
-            Remote
+            Laras ikut suhu bilik
           </Sticker>
         </Pop>
-        <Pop at={wt(2, 15)}>
-          <Sticker size={52}>App ThinQ™</Sticker>
+        <Pop at={wt(2, 18)}>
+          <Sticker size={52}>Elektrik lebih terkawal</Sticker>
         </Pop>
       </div>
     </TopZone>
@@ -408,7 +408,7 @@ const Scene4: React.FC = () => (
         {MODELS.map((m, i) => (
           <Pop
             key={m}
-            at={[wt(3, 3), wt(3, 3) + 0.25, wt(3, 8), wt(3, 8) + 0.25][i]}
+            at={[wt(3, 4), wt(3, 5), wt(3, 8), wt(3, 9)][i]}
           >
             <div
               style={{
@@ -436,10 +436,10 @@ const Scene4: React.FC = () => (
           alignItems: "flex-start",
         }}
       >
-        <Pop at={wt(3, 15)}>
+        <Pop at={wt(3, 16)}>
           <Sticker size={50}>ARTCOOL™ Mirror</Sticker>
         </Pop>
-        <Pop at={wt(3, 20)}>
+        <Pop at={wt(3, 21)}>
           <Sticker bg="#fff" color={RED} size={50}>
             DUALCOOL AI · Soft Air Mode
           </Sticker>
@@ -499,15 +499,15 @@ const Scene5: React.FC = () => {
             alignItems: "flex-start",
           }}
         >
-          <Pop at={wt(4, 6)}>
+          <Pop at={wt(4, 8)}>
             <Sticker size={56}>Jagaan 5 tahun disertakan</Sticker>
           </Pop>
-          <Pop at={wt(4, 10)}>
+          <Pop at={wt(4, 15)}>
             <Sticker bg={YELLOW} color="#161616" size={56}>
               RM10 OFF / bulan
             </Sticker>
           </Pop>
-          <Pop at={wt(4, 15)}>
+          <Pop at={wt(4, 19)}>
             <div
               style={{
                 fontSize: 44,
@@ -555,23 +555,23 @@ const Scene6: React.FC = () => {
         ]}
       />
       <TopZone>
-        <Pop at={wt(5, 3)}>
+        <Pop at={wt(5, 4)}>
           <Sticker size={70}>Baucar 5%</Sticker>
         </Pop>
         <div style={{ height: 22 }} />
-        <Pop at={wt(5, 7)}>
+        <Pop at={wt(5, 9)}>
           <Sticker bg="#fff" color={RED} size={70}>
             Diskaun ahli 3%
           </Sticker>
         </Pop>
         <div style={{ height: 22 }} />
-        <Pop at={wt(5, 13)}>
+        <Pop at={wt(5, 14)}>
           <Sticker bg={YELLOW} color="#161616" size={70}>
             Penghantaran percuma
           </Sticker>
         </Pop>
         <div style={{ height: 50 }} />
-        <Pop at={wt(5, 15)}>
+        <Pop at={wt(5, 20)}>
           <div
             style={{
               background: RED,
