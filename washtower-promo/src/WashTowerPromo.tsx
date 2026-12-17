@@ -2,6 +2,7 @@ import React from 'react';
 import {
   AbsoluteFill,
   Easing,
+  Audio,
   OffthreadVideo,
   interpolate,
   spring,
@@ -250,8 +251,11 @@ const EndCard: React.FC = () => {
 export const WashTowerPromo: React.FC = () => {
   const timing = linearTiming({durationInFrames: TRANS});
   const presentations = [fade(), slide({direction: 'from-right'}), fade(), slide({direction: 'from-bottom'}), fade()];
+  const frame = useCurrentFrame();
+  const vol = interpolate(frame, [0, 20, TOTAL_FRAMES - 45, TOTAL_FRAMES], [0, 1, 1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   return (
     <AbsoluteFill style={{background: INK}}>
+      <Audio src={staticFile('audio/music.mp3')} volume={vol} />
       <TransitionSeries>
         {SCENES.map((s, i) => (
           <React.Fragment key={s.clip}>
