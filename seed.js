@@ -4,18 +4,10 @@
   function rng(seed) {
     return function () { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
-  const NAMES = ['Ahmad Faiz', 'Nurul Huda', 'Mohd Hafiz', 'Siti Aisyah', 'Lim Wei Jie', 'Kavitha Nair', 'Tan Mei Ling', 'Razak Ibrahim', 'Farah Nabila', 'Syafiq Aziz',
-    'Zulaikha Roslan', 'Muthu Krishnan', 'Amirul Hakim', 'Nadia Rahim', 'Chong Kok Wai', 'Hajar Salleh', 'Imran Yusof', 'Suriani Ali', 'Daniel Wong', 'Puteri Balqis',
-    'Khairul Anuar', 'Wan Azlina', 'Jasmine Lee', 'Fadzil Omar', 'Rosnah Hamid', 'Arjun Singh', 'Intan Syazwani', 'Hazwan Zakaria', 'Maria Abdullah', 'Faridah Kassim',
-    'Syed Danial', 'Norhayati Din', 'Ong Chee Keong', 'Aina Sofea', 'Rizal Mahmud', 'Sarah Tan', 'Hakimi Jalil', 'Leong Xin Yi', 'Shamsul Bahri', 'Nazirah Latif',
-    'Ravi Chandran', 'Liyana Ahmad', 'Zainal Abidin', 'Adriana Chew', 'Mazlan Sulaiman', 'Fatin Najwa', 'Kamal Hashim', 'Yap Sook Fun', 'Haikal Rosli', 'Dina Marzuki',
-    'Azlan Shah', 'Cheryl Ng', 'Firdaus Mansor', 'Qistina Mohd', 'Benjamin Yeo', 'Salmah Daud', 'Hanif Rahman', 'Elyana Roslee', 'Taufik Hidayat', 'Mei Yee',
-    'Noraini Hussin', 'Zaid Karim', 'Sharifah Rina', 'Joshua Tay', 'Anis Qamarina', 'Fikri Ramli', 'Vijay Kumar', 'Balqis Nasir', 'Izzat Aiman', 'Wong Siew Lan'];
-
   root.makeSeed = function () {
     const r = rng(20261217);
-    const agents = []; let ni = 0;
-    const add = (id, rank, sponsor, join, o) => { agents.push(Object.assign({ id, name: NAMES[ni++ % NAMES.length], rank, sponsor, join }, o || {})); };
+    const agents = [], cnt = {};
+    const add = (id, rank, sponsor, join, o) => { agents.push(Object.assign({ id, name: rank + ' ' + String(cnt[rank] = (cnt[rank] || 0) + 1).padStart(2, '0'), rank, sponsor, join }, o || {})); };
     add('G0', 'LSGM', null, '2022-03-01');
     add('G1', 'LGM', 'G0', '2023-02-01'); add('G2', 'LGM', 'G0', '2023-06-01');
     add('S1', 'LSM', 'G1', '2023-09-01'); add('S2', 'LSM', 'G1', '2024-01-01'); add('S3', 'LSM', 'G1', '2024-04-01');
