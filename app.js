@@ -17,13 +17,14 @@
   /* ---------- State ---------- */
   let S = null;
   try { const raw = localStorage.getItem(KEY); if (raw) S = JSON.parse(raw); } catch (e) { S = null; }
-  if (!S || !S.agents) S = window.makeSeed();
+  if (S && S.demo) S = null;   // buang data contoh lama yang tersimpan
+  if (!S || !S.agents) S = { agents: [], sales: [], salesPoints: [], migration: [], config: {}, demo: false };
   S.config = S.config || {}; S.salesPoints = S.salesPoints || []; S.migration = S.migration || [];
   let nextSale = Math.max(0, ...S.sales.map((s) => s.id)) + 1;
   let nextId = Math.max(0, ...S.salesPoints.map((s) => s.id || 0), ...S.migration.map((s) => s.id || 0)) + 1;
 
   const hot = (window.claude && window.claude.hot) || null;
-  const ui0 = { tab: 'ringkasan', month: '2026-12', agent: 'M1', cat: 'WP', model: 0, service: 0, plan: 'orig5', date: TODAY, sType: 'sub', sFresh: true, calcAgent: 'M1',
+  const ui0 = { tab: S.agents.length ? 'ringkasan' : 'ejen', month: '2026-12', agent: (S.agents[0] || {}).id || '', cat: 'WP', model: 0, service: 0, plan: 'orig5', date: TODAY, sType: 'sub', sFresh: true, calcAgent: (S.agents[0] || {}).id || '',
     fMonth: '2026-12', fAgent: '', fStatus: '', limit: 60, rkRank: 'LM', rkPeriod: 'M', rkKey: '2026-12', pfRank: '', copy: '', msg: '' };
   let ui = Object.assign({}, ui0);
   function loadUi(d) { if (d && d.tab) ui = Object.assign({}, ui0, d); }
@@ -138,7 +139,7 @@
         '<td class="act"><button class="lnk" data-act="toggleSale" data-v="' + s.id + '">' + (s.status === 'cancelled' ? 'Aktifkan' : 'Batal') + '</button><button class="lnk del" data-act="delSale" data-v="' + s.id + '">Padam</button></td></tr>').join('') +
       '</tbody></table></div>' + (list.length > show.length ? '<button class="btn ghost" data-act="more">Papar lagi (' + (list.length - show.length) + ')</button>' : '') + '</section>' +
       '<section><h2>Import &amp; eksport</h2><div class="form"><label>Tampal CSV (ejen,tarikh,pv,kategori,jenis,fresh,status)<textarea id="imp" rows="4" placeholder="M1,2026-12-05,2040,WP,sub,1,net"></textarea></label>' +
-      '<div class="btns"><button class="btn" data-act="import">Import baris</button><button class="btn ghost" data-act="copyCsv">Salin lejar sebagai CSV</button><button class="btn ghost danger" data-act="reset">Set semula data contoh</button></div>' + (ui.copy ? '<textarea readonly rows="6" id="copybox">' + esc(ui.copy) + '</textarea>' : '') + '</div></section>';
+      '<div class="btns"><button class="btn" data-act="import">Import baris</button><button class="btn ghost" data-act="copyCsv">Salin lejar sebagai CSV</button><button class="btn ghost danger" data-act="reset">Kosongkan semua data</button></div>' + (ui.copy ? '<textarea readonly rows="6" id="copybox">' + esc(ui.copy) + '</textarea>' : '') + '</div></section>';
   }
 
   /* ---------- Ejen ---------- */
@@ -170,7 +171,7 @@
   }
   function vAgentImport() {
     return '<section><h2>Import ejen &amp; mula dengan data sebenar</h2><div class="form"><label>Tampal CSV ejen (id,nama,pangkat,id_penaja,tarikh_sertai)<textarea id="imp-agents" rows="4" placeholder="A001,Ali Bin Abu,LSGM,,2022-03-01&#10;A002,Siti,LGM,A001,2023-02-01"></textarea></label>' +
-      '<div class="btns"><button class="btn" data-act="importAgents">Import ejen</button><button class="btn ghost danger" data-act="clearAll">Kosongkan semua data contoh</button></div>' +
+      '<div class="btns"><button class="btn" data-act="importAgents">Import ejen</button><button class="btn ghost danger" data-act="clearAll">Kosongkan semua data</button></div>' +
       '<p class="note">Susun baris supaya penaja muncul sebelum downline. Selepas ejen siap, import jualan melalui tab Jualan (ejen,tarikh,pv,kategori,jenis,fresh,status).</p></div></section>';
   }
 
@@ -329,7 +330,7 @@
       case 'copyCsv': { const l = ['id,agent,date,cat,model,plan,pv,qty,type,fresh,status,defaultFrom'].concat(S.sales.map((s) => [s.id, s.agent, s.date, s.cat, csvEsc(s.model), csvEsc(s.planLabel || s.plan), s.pv, s.qty, s.type, s.fresh === false ? 0 : 1, s.status, s.defaultFrom || ''].join(','))); copyText(l.join('\n')); return false; }
       case 'copyPay': { const c = getCtx(), l = ['id,nama,pangkat,pv_peribadi,pv_kumpulan,tetap,berubah,jumlah'].concat(E.payroll(c, ui.month).map((x) => { const g = c.orgAt(ui.month).byId[x.id]; return [g.id, csvEsc(g.name), g.rank, Math.round(x.personal.pv), Math.round(x.group.pv), E.round2(x.totalFixed), E.round2(x.totalVar), E.round2(x.total)].join(','); })); copyText(l.join('\n')); return false; }
       case 'copyStmt': { const c = getCtx(); copyText(statementText(E.statement(c, ui.month, ui.agent), c.orgAt(ui.month).byId[ui.agent])); return false; }
-      case 'reset': S = window.makeSeed(); nextSale = Math.max(0, ...S.sales.map((s) => s.id)) + 1; touch(); ui.msg = 'Data contoh dimuat semula.'; break;
+      case 'reset': S.agents = []; S.sales = []; S.salesPoints = []; S.migration = []; nextSale = 1; ui.tab = 'ejen'; ui.msg = 'Semua data dikosongkan.'; touch(); break;
       case 'addAgent': {
         const name = $('#n-name').value.trim(); if (!name) { ui.msg = 'Masukkan nama ejen.'; break; }
         const rank = $('#n-rank').value, sp = $('#n-sp').value || null, id = 'N' + (S.agents.length + 1) + Math.floor(Math.random() * 90 + 10);
@@ -343,7 +344,7 @@
         lines.forEach((l) => { const c = l.split(/[,;\t]/).map((x) => x.trim()); const ok = c.length >= 5 && c[0] && c[1] && E.RANKS.includes(c[2]) && /^\d{4}-\d{2}-\d{2}$/.test(c[4]) && !S.agents.some((x) => x.id === c[0]) && (!c[3] || S.agents.some((x) => x.id === c[3]));
           if (!ok) { bad++; return; } S.agents.push({ id: c[0], name: c[1], rank: c[2], sponsor: c[3] || null, join: c[4] }); n++; });
         ui.msg = n + ' ejen diimport' + (bad ? ', ' + bad + ' baris ditolak (semak pangkat, ID duplikat, penaja belum wujud, format tarikh).' : '.'); if (n) touch(); break; }
-      case 'clearAll': S.agents = []; S.sales = []; S.salesPoints = []; S.migration = []; S.demo = false; ui.msg = 'Semua data contoh dikosongkan. Import ejen untuk bermula.'; ui.tab = 'ejen'; touch(); break;
+      case 'clearAll': S.agents = []; S.sales = []; S.salesPoints = []; S.migration = []; S.demo = false; ui.msg = 'Semua data dikosongkan. Import ejen untuk bermula.'; ui.tab = 'ejen'; touch(); break;
       case 'cfg': S.config[v] = el.checked; touch(); break;
       case 'addSP': S.salesPoints.push({ id: nextId++, agent: $('#sp-agent').value, kind: $('#sp-kind').value, from: $('#sp-nfrom').value || '2026-10', rent: 0, pv: {} }); touch(); break;
       case 'delSP': S.salesPoints = S.salesPoints.filter((x) => x.id !== +v); touch(); break;
