@@ -20,13 +20,13 @@ const WA = "#25D366";
 
 // [first word idx, last word idx (exclusive)] for each section
 const SECS = [
-  [0, 10], // HOOK
-  [10, 18], // INTRO
-  [18, 33], // PROBLEM
-  [33, 50], // SOLUTION 1: LG Subscribe + harga
-  [50, 63], // SOLUTION 2: fitur
-  [63, 73], // SOLUTION 3: ahli baru
-  [73, 86], // CTA
+  [0, 12], // HOOK
+  [12, 20], // INTRO
+  [20, 39], // PROBLEM
+  [39, 57], // SOLUTION 1: LG Subscribe + harga
+  [57, 70], // SOLUTION 2: fitur
+  [70, 80], // SOLUTION 3: ahli baru
+  [80, 94], // CTA
 ] as const;
 
 const secStart = (i: number) => SHIRO_WORDS[SECS[i][0]].s - (i === 0 ? 0 : 0.05);
@@ -122,15 +122,15 @@ const Section: React.FC<{ i: number }> = ({ i }) => {
           <Big>
             AIRCOND
             <br />
-            LAMA DAH
+            RUMAH DAH
             <br />
             <span style={{ color: YELLOW }}>SEMPUT?</span>
           </Big>
         </Pop>
         <div style={{ height: 30 }} />
-        <Pop at={at(6)}>
+        <Pop at={at(10)}>
           <Sticker bg="#fff" color="#161616" size={60}>
-            Poket tak larat? 💸
+            Poket menjerit? 💸
           </Sticker>
         </Pop>
       </>
@@ -142,7 +142,7 @@ const Section: React.FC<{ i: number }> = ({ i }) => {
           <LGBadge />
         </Pop>
         <div style={{ height: 30 }} />
-        <Pop at={at(10)}>
+        <Pop at={at(12)}>
           <Big size={150}>
             HAI
             <br />
@@ -150,7 +150,7 @@ const Section: React.FC<{ i: number }> = ({ i }) => {
           </Big>
         </Pop>
         <div style={{ height: 36 }} />
-        <Pop at={at(12)}>
+        <Pop at={at(15)}>
           <div
             style={{
               background: "#fff",
@@ -175,14 +175,14 @@ const Section: React.FC<{ i: number }> = ({ i }) => {
         <Pop at={0}>
           <Tag bg="#161616">MASALAH</Tag>
         </Pop>
-        <Pop at={at(21)}>
+        <Pop at={at(27)}>
           <Sticker bg="#fff" color="#161616" size={66}>
             Duit banyak sekali gus 💸
           </Sticker>
         </Pop>
         <div style={{ height: 24 }} />
-        <Pop at={at(29)}>
-          <Sticker size={66}>Risau servis & repair 😩</Sticker>
+        <Pop at={at(34)}>
+          <Sticker size={66}>Pening fikir servis 😩</Sticker>
         </Pop>
       </>
     );
@@ -192,15 +192,15 @@ const Section: React.FC<{ i: number }> = ({ i }) => {
         <Pop at={0}>
           <Tag bg={WA}>SOLUSI</Tag>
         </Pop>
-        <Pop at={at(35)}>
+        <Pop at={at(43)}>
           <LGBadge />
         </Pop>
         <div style={{ height: 20 }} />
-        <Pop at={at(38)}>
+        <Pop at={at(46)}>
           <Big size={130}>BAYAR BULANAN JE!</Big>
         </Pop>
         <div style={{ height: 26 }} />
-        <Pop at={at(43)}>
+        <Pop at={at(51)}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 14 }}>
             <span style={{ fontSize: 60, fontWeight: 800 }}>Mula dari</span>
             <span
@@ -216,7 +216,7 @@ const Section: React.FC<{ i: number }> = ({ i }) => {
             <span style={{ fontSize: 60, fontWeight: 800 }}>/bulan</span>
           </div>
         </Pop>
-        <Pop at={at(47)}>
+        <Pop at={at(54)}>
           <Sticker bg="#fff" color={RED} size={56}>
             Jagaan 5 tahun disertakan
           </Sticker>
@@ -233,10 +233,10 @@ const Section: React.FC<{ i: number }> = ({ i }) => {
           <Tag bg={WA}>SOLUSI</Tag>
         </Pop>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <Pill at={at(51)}>Dual Inverter</Pill>
-          <Pill at={at(54)}>Jimat tenaga</Pill>
-          <Pill at={at(56)}>Ionizer</Pill>
-          <Pill at={at(61)}>Kawal guna app ThinQ™</Pill>
+          <Pill at={at(58)}>Dual Inverter</Pill>
+          <Pill at={at(61)}>Jimat tenaga</Pill>
+          <Pill at={at(64)}>Ionizer</Pill>
+          <Pill at={at(68)}>Kawal guna app ThinQ™</Pill>
         </div>
       </>
     );
@@ -246,7 +246,7 @@ const Section: React.FC<{ i: number }> = ({ i }) => {
         <Pop at={0}>
           <Tag bg={WA}>BONUS AHLI BARU</Tag>
         </Pop>
-        <Pop at={at(67)}>
+        <Pop at={at(74)}>
           <Big size={150}>
             BAUCAR
             <br />
@@ -254,7 +254,7 @@ const Section: React.FC<{ i: number }> = ({ i }) => {
           </Big>
         </Pop>
         <div style={{ height: 28 }} />
-        <Pop at={at(71)}>
+        <Pop at={at(78)}>
           <Sticker bg="#fff" color={RED} size={64}>
             Penghantaran percuma 🚚
           </Sticker>
@@ -282,7 +282,7 @@ const Section: React.FC<{ i: number }> = ({ i }) => {
           </div>
         </Pop>
         <div style={{ height: 28 }} />
-        <Pop at={at(76)}>
+        <Pop at={at(84)}>
           <div
             style={{
               background: "#fff",
