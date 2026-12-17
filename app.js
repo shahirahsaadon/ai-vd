@@ -81,6 +81,13 @@
   }
 
   /* ---------- Kalkulator PV ---------- */
+  function promoWarn(plan, date) {
+    let w = '';
+    if (/^(q88|off|early|special|rac)/.test(plan) && (date < '2026-12-17' || date > '2027-03-31')) w = 'Promosi Q1 Dual Festive sah 17 Dis 2026 – 31 Mac 2027 sahaja.';
+    else if (/^ohsem/.test(plan) && date > '2026-12-31') w = 'Ohsem 50% sah sehingga akhir Disember 2026 sahaja.';
+    else if (/^rac15/.test(plan)) w = 'RAC Combo 2 unit ke atas: potongan RM15 dikira (harga asal − RM15) × 17; tiada pada kad harga.';
+    return w ? '<p class="warnmsg">' + esc(w) + '</p>' : '';
+  }
   function vCalc() {
     const models = catModels(ui.cat); if (ui.model >= models.length) ui.model = 0;
     const rows = prodRows(ui.cat, ui.model); if (ui.service >= rows.length) ui.service = 0;
@@ -106,7 +113,7 @@
       '<label>Model<select id="c-model" data-act="model">' + models.map((x, i) => '<option value="' + i + '"' + (i === ui.model ? ' selected' : '') + '>' + esc(x.model + (x.colour ? ' · ' + x.colour : '') + ' · ' + x.channel) + '</option>').join('') + '</select></label>' +
       '<label>Servis<select id="c-service" data-act="service">' + rows.map((x, i) => '<option value="' + i + '"' + (i === ui.service ? ' selected' : '') + '>' + esc(x.service) + '</option>').join('') + '</select></label>' +
       '<label>Tarikh jualan<input type="date" id="c-date" data-act="date" value="' + ui.date + '"></label></div>' +
-      '<div class="result"><span>PV jualan</span><b>' + fmt(pvNet) + '</b>' + (boost ? '<small>' + fmt(p.pv) + ' + ' + boost + ' booster Water Purifier</small>' : '<small>' + (ui.cat === 'WP' ? 'Booster +300 PV hanya 1 Okt – 31 Dis 2026' : 'Tiada booster') + '</small>') + '</div></section>' +
+      '<div class="result"><span>PV jualan</span><b>' + fmt(pvNet) + '</b>' + (boost ? '<small>' + fmt(p.pv) + ' + ' + boost + ' booster Water Purifier</small>' : '<small>' + (ui.cat === 'WP' ? 'Booster +300 PV hanya 1 Okt – 31 Dis 2026' : 'Tiada booster') + '</small>') + promoWarn(ui.plan, ui.date) + '</div></section>' +
       '<section><h2>Tambah ke jualan</h2><div class="form"><label>Ejen<select id="c-agent" data-act="calcAgent">' + agentOpts(ui.calcAgent) + '</select></label>' +
       '<label>Jenis<select id="c-type" data-act="sType"><option value="sub"' + (ui.sType === 'sub' ? ' selected' : '') + '>Langganan</option><option value="out"' + (ui.sType === 'out' ? ' selected' : '') + '>Outright (tunai)</option></select></label>' +
       '<label class="chk"><input type="checkbox" id="c-fresh" data-act="sFresh"' + (ui.sFresh ? ' checked' : '') + '> Jualan fresh (bukan upgrade/renewal)</label>' +

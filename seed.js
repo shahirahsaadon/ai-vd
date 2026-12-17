@@ -40,7 +40,7 @@
 
     const cat = window.CATALOG || [];
     const subKeys = (o) => Object.keys(o.plans).filter((k) => k !== 'outright');
-    const isPromoQ1 = (k) => /^(q88|off|early|special)/.test(k);
+    const isPromoQ1 = (k) => /^(q88|off|early|special|rac)/.test(k);
     const sales = []; let sid = 0;
     const lastDay = (m) => (m === '2026-12' ? 17 : 28);
     for (let mo = 1; mo <= 12; mo++) {
