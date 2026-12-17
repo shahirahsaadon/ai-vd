@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LG Subscribe Malaysia — Kedai Ejen Shahirah Saadon</title>
+<meta name="description" content="Langgan peralatan rumah LG dengan bayaran bulanan: penapis air, mesin basuh, peti sejuk, penyaman udara dan TV. Hubungi ejen untuk pasang dan servis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="storefront.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#atas"><span class="mark" aria-hidden="true">S</span><span><b>Kedai Langganan Rumah</b><small id="agentLine"></small></span></a>
+    <nav aria-label="Menu utama"><a href="#produk">Produk</a><a href="#cara">Cara langgan</a><a href="#faq">Soalan lazim</a><a class="btn sm" href="#hubungi" data-wa>Hubungi</a></nav>
+  </div>
+</header>
+
+<main id="atas">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">LG Subscribe · Malaysia</p>
+        <h1>Peralatan rumah LG, bayar sedikit setiap bulan.</h1>
+        <p class="lead">Tanpa bayar penuh di depan. Pemasangan dan perkhidmatan servis mengikut pelan yang dipilih. Saya bantu pilih model dan pelan yang sesuai dengan belanjawan keluarga anda.</p>
+        <div class="cta"><a class="btn" href="#produk">Lihat produk</a><a class="btn ghost" href="#hubungi" data-wa>Tanya ejen</a></div>
+        <ul class="trust"><li>Bayaran bulanan tetap</li><li>Pilihan servis mengikut model</li><li>Pelbagai tempoh langganan</li></ul>
+      </div>
+      <aside class="hero-card" aria-label="Ringkasan katalog">
+        <p class="eyebrow">Katalog semasa</p>
+        <div class="stats"><div><b id="sModels">–</b><span>model</span></div><div><b id="sCats">–</b><span>kategori</span></div><div><b id="sFrom">–</b><span>harga bulanan terendah</span></div></div>
+        <p class="note">Harga ialah anggaran daripada kad harga dalaman dan boleh berubah. Sahkan dengan ejen sebelum membuat keputusan.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section id="produk" class="wrap block">
+    <h2>Pilih peralatan</h2>
+    <div class="tools">
+      <div id="chips" role="tablist" aria-label="Kategori"></div>
+      <label class="field"><span>Cari model</span><input id="q" type="search" placeholder="cth. WD518, 65NU, AS60" autocomplete="off"></label>
+      <label class="field"><span>Tempoh</span><select id="ten"><option value="0">Semua tempoh</option><option value="5">5 tahun</option><option value="7">7 tahun</option></select></label>
+    </div>
+    <p id="count" class="count" aria-live="polite"></p>
+    <div id="grid" class="cards"></div>
+  </section>
+
+  <section id="cara" class="band"><div class="wrap block">
+    <h2>Cara melanggan</h2>
+    <ol class="steps">
+      <li><b>Pilih produk</b><span>Semak model dan harga bulanan di atas, kemudian tekan “Tanya ejen”.</span></li>
+      <li><b>Pilih pelan</b><span>Saya terangkan pilihan tempoh, jenis servis dan promosi yang layak.</span></li>
+      <li><b>Hantar dokumen</b><span>Maklumat pengenalan dan alamat pemasangan untuk semakan kelayakan.</span></li>
+      <li><b>Pemasangan</b><span>Pasukan teknikal memasang di rumah anda mengikut jadual yang dipersetujui.</span></li>
+    </ol>
+  </div></section>
+
+  <section id="faq" class="wrap block">
+    <h2>Soalan lazim</h2>
+    <details><summary>Adakah harga di sini muktamad?</summary><p>Tidak. Ia anggaran berdasarkan kad harga terkini yang saya ada. Promosi dan kelayakan (cth. Combo atau Trade-In) disahkan semasa permohonan.</p></details>
+    <details><summary>Apa maksud 5+0 dan 7+0?</summary><p>Tempoh langganan dalam tahun: 5 tahun atau 7 tahun. Bayaran bulanan lebih rendah bagi tempoh lebih panjang.</p></details>
+    <details><summary>Apa beza jenis servis?</summary><p>Regular, Combine dan Self Service menentukan cara dan kekerapan servis. Harga bulanan berbeza mengikut jenis yang dipilih.</p></details>
+    <details><summary>Bolehkah saya membeli terus (tunai)?</summary><p>Sesetengah model ada pilihan Outright. Tanya ejen untuk harga semasa.</p></details>
+  </section>
+
+  <section id="hubungi" class="band contact"><div class="wrap block">
+    <h2>Hubungi ejen</h2>
+    <p id="who"></p>
+    <div class="cta"><a class="btn" href="#" data-wa id="waMain">WhatsApp ejen</a><a class="btn ghost" id="mail" href="#">E-mel</a></div>
+  </div></section>
+</main>
+
+<footer><div class="wrap">
+  <p>Laman ini dikendalikan oleh ejen bebas dan <b>bukan laman rasmi LG Electronics</b>. Nama dan produk LG ialah milik pemiliknya masing-masing. Harga hanyalah anggaran.</p>
+</div></footer>
+
+<dialog id="dlg"><form method="dialog"><button class="x" aria-label="Tutup">×</button></form><div id="dbody"></div></dialog>
+
+<script src="config.js"></script>
+<script src="../data/catalog.js"></script>
+<script src="storefront.js"></script>
+</body>
+</html>
