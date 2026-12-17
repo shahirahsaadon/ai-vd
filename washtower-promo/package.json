@@ -7,6 +7,7 @@
     "render": "remotion render src/index.ts WashTowerPromo out/washtower-promo.mp4"
   },
   "dependencies": {
+    "@fontsource/anton": "^5.3.1",
     "@remotion/cli": "^4.0.550",
     "@remotion/transitions": "^4.0.550",
     "@types/react": "^19.3.4",
