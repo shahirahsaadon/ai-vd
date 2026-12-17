@@ -4,12 +4,13 @@
 export type Word = { w: string; s: number; e: number };
 export type VoScene = { file: string; dur: number; words: Word[] };
 
-const W = (w: string, s: number, e: number): Word => ({ w, s, e });
+const RATE = 1.07; // VO sped up 7% for TikTok pace
+const W = (w: string, s: number, e: number): Word => ({ w, s: s / RATE, e: e / RATE });
 
 export const VO: VoScene[] = [
   {
-    file: "vo/v1.mp3",
-    dur: 4.37,
+    file: "vo/p1.mp3",
+    dur: 4.127,
     words: [
       W("Nak", 0, 0.221), W("aircond", 0.267, 0.65), W("LG", 0.72, 1.08),
       W("tapi", 1.242, 1.498), W("tak", 1.556, 1.683), W("nak", 1.718, 1.834),
@@ -18,8 +19,8 @@ export const VO: VoScene[] = [
     ],
   },
   {
-    file: "vo/v2.mp3",
-    dur: 8.17,
+    file: "vo/p2.mp3",
+    dur: 7.68,
     words: [
       W("LG", 0, 0.325), W("Subscribe", 0.488, 1.091), W("bagi", 1.312, 1.591),
       W("anda", 1.66, 1.916), W("aircond", 1.974, 2.403), W("Dual", 2.461, 2.717),
@@ -30,8 +31,8 @@ export const VO: VoScene[] = [
     ],
   },
   {
-    file: "vo/v3.mp3",
-    dur: 7.52,
+    file: "vo/p3.mp3",
+    dur: 7.053,
     words: [
       W("Nak", 0, 0.209), W("sejukkan", 0.267, 0.789), W("bilik?", 0.859, 1.358),
       W("Senang", 1.614, 2.009), W("je.", 2.09, 2.438), W("Guna", 2.659, 2.949),
@@ -42,8 +43,8 @@ export const VO: VoScene[] = [
     ],
   },
   {
-    file: "vo/v4.mp3",
-    dur: 11.94,
+    file: "vo/p4.mp3",
+    dur: 11.2065,
     words: [
       W("Ada", 0, 0.255), W("macam-macam", 0.313, 0.94), W("saiz.", 1.022, 1.486),
       W("Dari", 1.683, 1.916), W("satu", 1.962, 2.218), W("kuasa", 2.276, 2.543),
@@ -57,8 +58,8 @@ export const VO: VoScene[] = [
     ],
   },
   {
-    file: "vo/v5.mp3",
-    dur: 14.49,
+    file: "vo/p5.mp3",
+    dur: 13.5837,
     words: [
       W("Harga", 0, 0.372), W("bermula", 0.43, 0.871), W("dari", 0.94, 1.161),
       W("RM85", 1.242, 1.567), W("sebulan,", 1.637, 2.4), W("dengan", 3.553, 3.855),
@@ -72,9 +73,9 @@ export const VO: VoScene[] = [
     ],
   },
   {
-    file: "vo/v6.mp3",
+    file: "vo/p6.mp3",
     // dur is updated after trimming trailing silence from the file
-    dur: 12.0,
+    dur: 15.2555,
     words: [
       W("Ahli", 0, 0.348), W("baharu", 0.418, 0.894), W("dapat", 1.196, 1.556),
       W("baucar", 1.625, 2.032), W("sambutan", 2.078, 2.577), W("lima", 2.682, 2.972),
@@ -82,7 +83,7 @@ export const VO: VoScene[] = [
       W("ahli", 4.946, 5.213), W("tiga", 5.283, 5.538), W("peratus,", 5.596, 6.235),
       W("dan", 6.432, 6.629), W("penghantaran", 6.711, 7.407), W("percuma.", 7.477, 8.243),
       W("Langgan", 8.545, 9.009), W("sekarang", 9.091, 9.578), W("di", 9.648, 9.787),
-      W("lg.com/my/lg-subscribe!", 9.892, 11.9),
+      W("lg.com/my/lg-subscribe!", 9.892, 15.9),
     ],
   },
 ];
