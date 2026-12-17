@@ -1,0 +1,2 @@
+{"name":"washtower-promo","private":true,"scripts":{"render":"remotion render src/index.ts Promo out/washtower-promo.mp4 --browser-executable=/opt/pw-browsers/chromium --chrome-mode=chrome-for-testing"},
+"dependencies":{"remotion":"4.0.550","@remotion/cli":"4.0.550","react":"19.0.0","react-dom":"19.0.0"},"devDependencies":{"typescript":"5.5.4","@types/react":"19.0.0"}}
