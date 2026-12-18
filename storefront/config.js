@@ -2,7 +2,7 @@
 window.STORE={
   agent:"Shahirah Saadon",
   role:"Ejen Bebas Berdaftar LG Subscribe",
-  whatsapp:"",
+  whatsapp:"60103156797",
   email:"shahirah.saadon@gmail.com",
   area:"Seluruh Malaysia"
 };
