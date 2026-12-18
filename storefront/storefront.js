@@ -60,7 +60,7 @@ document.addEventListener("click",function(e){
 $("q").addEventListener("input",function(e){st.q=e.target.value.trim().toLowerCase();render()});
 $("ten").addEventListener("change",function(e){st.ten=+e.target.value;render()});
 
-$("agentLine").textContent=S.role+" · "+S.agent;
+$("agentLine").innerHTML='<span class="role">'+esc(S.role)+' · </span>'+esc(S.agent);
 $("who").textContent=S.agent+" — "+S.role+". Melayani "+S.area+". Balas pada waktu bekerja.";
 document.querySelectorAll("[data-wa]").forEach(function(a){a.href=wa(ask(null));if(a.id==="waMain"||a.classList.contains("btn"))a.target="_blank";a.rel="noopener"});
 $("mail").href="mailto:"+S.email+"?subject="+encodeURIComponent("Pertanyaan LG Subscribe");
