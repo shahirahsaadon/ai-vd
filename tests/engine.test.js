@@ -161,4 +161,28 @@ t('Kelayakan LM→LSM: 10 LM aktif, 40 jualan kumpulan, 3 bulan berturut', () =>
   assert.ok(!E.promotionCheck(ctx, 'a', '2026-10').eligible);
 });
 
+console.log('MEMO-DST-202612-043 (pindaan)');
+t('Jualan Okt 2026: baki 30% dibayar 11 bulan; jualan Sep 2026 kekal 23 bulan', () => {
+  const ctx = mk([A('a', 'LM')], [sale('a', '2026-10-10', 10000), sale('a', '2026-09-10', 10000), sale('a', '2026-11-05', 100)]);
+  const l = E.statement(ctx, '2026-11', 'a').fixed.find((x) => x.k === 'defer');
+  const exp = 10000 * 0.15 * 0.3 / 11 + 10000 * 0.15 * 0.3 / 23;
+  assert.ok(Math.abs(l.amount - exp) < 1e-9, l.amount + ' vs ' + exp);
+});
+t('Ansuran ke-11 dibayar, ke-12 tidak (jualan Okt 2026)', () => {
+  const ms = []; for (let n = 0; n < 14; n++) ms.push(E.madd('2026-10', n));
+  const ctx = mk([A('a', 'LM')], [sale('a', '2026-10-10', 10000)].concat(ms.slice(1).map((m) => sale('a', m + '-02', 0.00001))));
+  const u = 10000 * 0.15 * 0.3 / 11, amt = (m) => { const l = E.statement(ctx, m, 'a').fixed.find((x) => x.k === 'defer'); return l ? l.amount : 0; };
+  assert.ok(Math.abs(amt('2027-09') - u) < 1e-4);   // ansuran ke-11
+  assert.ok(amt('2027-10') < 1e-4);                  // ke-12: tamat
+});
+t('LM Quarterly S4: tiada min 5 unit bulanan (S2–S3 masih ada)', () => {
+  const mu = (u) => u.flatMap((n, i) => Array.from({ length: n }, () => sale('a', E.madd('2026-01', i) + '-05', 100)));
+  // S1 25, S2 25 (8/9/8), S3 25 (8/9/8), S4 25 dengan Okt 0 unit => tetap layak blok 4
+  const ctx = mk([A('a', 'LM')], mu([25, 0, 0, 8, 9, 8, 8, 9, 8, 0, 0, 25]));
+  const q = E.lmQuarterly(ctx, 'a', '2026-12');
+  assert.strictEqual(q.quarters[3].pay, 4000); assert.strictEqual(q.annual, 10000);
+  const ctx2 = mk([A('a', 'LM')], mu([25, 0, 0, 8, 9, 8, 0, 25, 0, 0, 0, 25]));   // S3 Jul 0 unit => gagal
+  assert.ok(E.lmQuarterly(ctx2, 'a', '2026-12').disq);
+});
+
 console.log('\n' + pass + ' ujian lulus' + (process.exitCode ? ' — ADA YANG GAGAL' : ''));

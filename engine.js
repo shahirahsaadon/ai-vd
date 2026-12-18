@@ -31,12 +31,13 @@
     },
     paActiveLM: { LSM: 10, LGM: 50, LSGM: 150 },   // < ini => bayaran 80%
     firstPct: 0.70, deferPct: 0.30, deferMonths: 23,
+    deferMonthsNew: 11, deferNewFrom: '2026-10',   // MEMO-DST-202612-043: jualan bersih Okt 2026 ke atas — baki 30% dibayar 11 bulan
     /* Booster Water Purifier */
     boost: { amount: 300, from: '2026-10', to: '2026-12', cat: 'WP' },
 
     /* Insentif berubah (MEMO-DST-202609-031) */
     campaign: { from: '2026-09', to: '2026-12' },
-    lmQuarterly: { year: 2026, minNet: 25, minMonthly: 5, perBlock: 1000 },
+    lmQuarterly: { year: 2026, minNet: 25, minMonthly: 5, perBlock: 1000, noMonthlyMinQ: [1, 4] },   // S4: min bulanan dimansuhkan (MEMO-DST-202612-043)
     sponsorship: { from: '2026-09', to: '2026-12', minPV: 5000, amount: 300 },
     recruitRise: { from: '2026-09', to: '2026-12', minPV: 1500, pay: [[4, 1500], [3, 900], [2, 500], [1, 200]] },
     psf: { from: '2026-10', to: '2027-03', joinBefore: '2026-10-01', tiers: [[15000, 1000], [7500, 500]] },
@@ -89,6 +90,8 @@
   const isNet = (s) => s.status !== 'cancelled';
   const salePV = (s) => (s.pv * (s.qty || 1)) + saleBoost(s);   // PV bersih termasuk booster
   const saleUnits = (s) => (s.qty || 1);
+  // Bilangan ansuran baki 30%: 23 bulan sebelum Okt 2026, 11 bulan untuk jualan Okt 2026 ke atas
+  const deferN = (s) => (mnum(mkey(s.date)) >= mnum(R.deferNewFrom) ? R.deferMonthsNew : R.deferMonths);
 
   /* ---------- Struktur organisasi ---------- */
   function buildOrg(agents) {
@@ -243,8 +246,8 @@
         (ctx.byMonth[sm] || []).forEach((s) => {
           if (!isNet(s) || s.type === 'out') return;
           if (!og.owners[s.agent] || !og.owners[s.agent].includes(id)) return;
-          const unit = salePV(s) * basicRateFor(ctx, id, s) * R.deferPct / R.deferMonths;
-          for (let j = 1; j <= R.deferMonths; j++) {
+          const dn = deferN(s), unit = salePV(s) * basicRateFor(ctx, id, s) * R.deferPct / dn;
+          for (let j = 1; j <= dn; j++) {
             const d = mnum(sm) + j;
             if (d > n || d < n - 3) continue;            // hanya ansuran matang dalam 4 bulan terakhir (untuk catch-up)
             const p = payMonth(s, j, d);
@@ -256,7 +259,7 @@
         });
       }
     }
-    if (inst > 0) lines.push({ k: 'defer', label: 'Ansuran Komisyen Asas tertangguh (30% ÷ 23 bulan)', amount: inst,
+    if (inst > 0) lines.push({ k: 'defer', label: 'Ansuran Komisyen Asas tertangguh (baki 30%: 23 bulan / 11 bulan untuk jualan ≥ Okt 2026)', amount: inst,
       detail: instCount + ' ansuran jualan bulan terdahulu' + (catchup ? ' · ' + catchup + ' ansuran tunggakan dibayar serentak (pelanggan menjelaskan)' : '') + (secured ? ' · ' + secured + ' dijamin bayaran awal sukarela' : '') });
     if (withheld > 0) lines.push({ k: 'withheld', label: 'Ansuran ditahan (ejen tidak aktif / pelanggan default / tunggakan)', amount: 0, info: true, detail: 'RM' + fmt2(withheld) + ' tidak dibayar bulan ini' });
     return lines;
@@ -271,7 +274,7 @@
       const complete = mnum(ms[2]) <= mnum(upTo);
       const u = ms.map((mm) => ctx.stats(mm)[id].freshUnits);
       const qNet = u.reduce((x, y) => x + y, 0);
-      const monthlyOK = q === 1 ? true : u.every((x) => x >= Q.minMonthly);
+      const monthlyOK = Q.noMonthlyMinQ.includes(q) ? true : u.every((x) => x >= Q.minMonthly);
       const r = { q, units: u, qNet, complete, pay: 0, status: '' };
       if (disq) { r.status = 'Hilang kelayakan'; }
       else if (qNet >= Q.minNet && monthlyOK) { started = true; blocks++; r.pay = blocks * Q.perBlock; annual += r.pay; r.status = 'Layak blok ' + blocks; }
@@ -518,7 +521,7 @@
 
   const API = {
     R, RANKS, rIdx, mkey, mnum, mfrom, madd, inRange, quarterOf, tierOf, round2,
-    isNet, salePV, saleBoost, saleUnits, planPV, buildOrg, prepare, fixedCommission, variableIncentives, statement, payroll,
+    isNet, salePV, saleBoost, saleUnits, deferN, planPV, buildOrg, prepare, fixedCommission, variableIncentives, statement, payroll,
     lmQuarterly, periodRanking, promotionCheck, migrationFor, roadshowActive, newLMs, activationMonth, paFor, lmBonusRate, fmt, fmt2
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Engine = API;
