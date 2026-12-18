@@ -11,7 +11,7 @@ a{color:inherit}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
 .brand{display:flex;gap:10px;align-items:center;text-decoration:none}.brand b{display:block;line-height:1.2}.brand small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.brand>span:last-child{min-width:0}
 .mark{width:36px;height:36px;border-radius:10px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:600 20px 'Newsreader',serif}
-nav{display:flex;align-items:center;gap:18px;font-size:14px}nav a{text-decoration:none;color:var(--muted)}nav a:hover{color:var(--ink)}nav a.btn{color:var(--accent-ink)}
+nav{display:flex;align-items:center;gap:18px;font-size:14px}nav a{text-decoration:none;color:var(--muted);white-space:nowrap}nav a:hover{color:var(--ink)}nav a.btn{color:var(--accent-ink)}
 .btn{display:inline-block;background:var(--accent);color:var(--accent-ink);padding:12px 20px;border-radius:999px;font-weight:600;text-decoration:none;border:2px solid var(--accent);cursor:pointer;font-size:15px}
 .theme{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-size:17px;line-height:1;display:grid;place-items:center}.theme:hover{border-color:var(--accent)}
 .btn.sm{padding:7px 14px;font-size:13px}.btn.ghost{background:transparent;color:var(--accent)}.btn:hover{filter:brightness(1.08)}
@@ -52,5 +52,7 @@ dialog{border:1px solid var(--line);border-radius:18px;padding:24px;max-width:64
 table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}th:last-child,td:last-child{text-align:right}
 .tblwrap{max-height:40vh;overflow:auto}
 .empty{padding:32px;text-align:center;color:var(--muted);grid-column:1/-1}
+@media (max-width:1000px){.brand .role{display:none}.steps{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.steps{grid-template-columns:1fr}}
 @media (max-width:760px){.field input{min-width:0;width:100%}.field{flex:1 1 140px}.brand .role{display:none}.hero-grid{grid-template-columns:1fr}nav a:not(.btn){display:none}.hero{padding-top:32px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
