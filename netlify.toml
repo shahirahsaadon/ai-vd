@@ -1,0 +1,8 @@
+[build]
+  # Salin hanya fail tapak (tanpa ujian, config Cloudflare, dll.)
+  command = "mkdir -p dist/data && cp index.html app.js engine.js dist/ && cp data/catalog.js dist/data/"
+  publish = "dist"
+
+[[edge_functions]]
+  path = "/*"
+  function = "auth"
