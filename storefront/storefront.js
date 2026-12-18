@@ -67,5 +67,10 @@ $("mail").href="mailto:"+S.email+"?subject="+encodeURIComponent("Pertanyaan LG S
 $("sModels").textContent=items.length;
 $("sCats").textContent=new Set(items.map(function(m){return m.cat})).size;
 $("sFrom").textContent=items.length?fmt(Math.min.apply(null,items.map(function(m){return m.min}))):"–";
-chips();render();
+var root=document.documentElement,mq=matchMedia("(prefers-color-scheme:dark)");
+function cur(){return root.dataset.theme||(mq.matches?"dark":"light")}
+function paint(){var d=cur()==="dark",b=$("theme");b.textContent=d?"\u2600":"\u263E";b.setAttribute("aria-pressed",d);b.title=d?"Tukar ke mod cerah":"Tukar ke mod gelap"}
+$("theme").addEventListener("click",function(){var n=cur()==="dark"?"light":"dark";root.dataset.theme=n;try{localStorage.setItem("theme",n)}catch(e){}paint()});
+mq.addEventListener("change",paint);
+paint();chips();render();
 })();
